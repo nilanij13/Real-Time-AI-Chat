@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Cloud Chat App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+
+  <div class="w-full max-w-md bg-white shadow-lg rounded-lg flex flex-col">
+    <!-- Header -->
+    <div class="bg-blue-600 text-white p-4 rounded-t-lg text-center font-bold">
+      🌩 Cloud Chat App
+    </div>
+
+    <!-- Auth Section -->
+    <div class="p-4 border-b">
+      <input id="email" placeholder="Email"
+        class="border p-2 w-full mb-2 rounded">
+      <input id="password" type="password" placeholder="Password"
+        class="border p-2 w-full mb-2 rounded">
+      <div class="flex gap-2">
+        <button id="signupBtn" class="flex-1 bg-green-500 text-white p-2 rounded">Sign Up</button>
+        <button id="loginBtn" class="flex-1 bg-blue-500 text-white p-2 rounded">Login</button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="chatBox" class="flex-1 overflow-y-auto p-4 space-y-2 bg-gray-50"></div>
+
+    <!-- Input -->
+    <div class="p-4 flex gap-2 border-t">
+      <input id="message" placeholder="Type a message..."
+        class="border p-2 flex-1 rounded">
+      <button id="sendBtn" class="bg-blue-600 text-white px-4 rounded">Send</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } 
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, orderBy, query } 
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // 🔹 Replace with your Firebase Config
+    const firebaseConfig = {
+  apiKey: "AIzaSyBPHyCFwxZNqHsTEwV7zCIdaeRyvPAfefw",
+  authDomain: "cloud-chat-nilani.firebaseapp.com",
+  projectId: "cloud-chat-nilani",
+  storageBucket: "cloud-chat-nilani.firebasestorage.app",
+  messagingSenderId: "1005894361540",
+  appId: "1:1005894361540:web:bb2820010b06be1a350491"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Signup
+    document.getElementById("signupBtn").onclick = async () => {
+      let email = document.getElementById("email").value;
+      let pass = document.getElementById("password").value;
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+        alert("Signed up: " + email);
+      } catch (e) { alert(e.message); }
+    };
+
+    // Login
+    document.getElementById("loginBtn").onclick = async () => {
+      let email = document.getElementById("email").value;
+      let pass = document.getElementById("password").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        alert("Logged in: " + email);
+      } catch (e) { alert(e.message); }
+    };
+
+    // Send Message
+    document.getElementById("sendBtn").onclick = async () => {
+      let msg = document.getElementById("message").value;
+      if(msg.trim()){
+        await addDoc(collection(db, "messages"), {
+          text: msg,
+          createdAt: new Date()
+        });
+        document.getElementById("message").value = "";
+      }
+    };
+
+    // Realtime Listener
+    const q = query(collection(db, "messages"), orderBy("createdAt"));
+    onSnapshot(q, (snapshot) => {
+      let chatBox = document.getElementById("chatBox");
+      chatBox.innerHTML = "";
+      snapshot.forEach(doc => {
+        chatBox.innerHTML += `
+          <div class="bg-blue-100 p-2 rounded w-fit max-w-[80%]">${doc.data().text}</div>
+        `;
+      });
+    });
+  </script>
+</body>
+</html>
